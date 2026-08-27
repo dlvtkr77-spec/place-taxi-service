@@ -667,7 +667,7 @@
       </div>
 
       <button class="primary" onclick="saveFormTaxi()">
-        배차하기
+        접수 내용 확인
       </button>
 
     </div>
@@ -718,10 +718,10 @@
 
       <div class="eyebrow" id="resultMethod"></div>
 
-      <h1>택시 배차가 완료되었습니다.</h1>
+      <h1>접수 내용을 확인해주세요.</h1>
 
       <p class="description">
-        접수한 장소와 택시 정보를 확인해주세요.
+        입력한 장소와 택시 정보가 맞는지 확인하고, 필요한 경우 수정해주세요.
       </p>
 
 
@@ -792,11 +792,63 @@
           접수 방법 선택
         </button>
 
-        <button class="primary" onclick="resetAll()">
-          새로 접수하기
+        <button class="primary" onclick="completeDispatch()">
+          배차하기
         </button>
 
       </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- 배차 완료 -->
+  <section class="screen" id="completeScreen">
+
+    <div class="result-wrap">
+
+      <div class="complete">✓</div>
+
+      <div class="eyebrow">DISPATCH COMPLETE</div>
+
+      <h1>택시 배차가 완료되었습니다.</h1>
+
+      <p class="description">
+        접수한 정보를 기준으로 배차가 완료되었습니다.
+      </p>
+
+      <div class="card">
+
+        <div class="result-title">
+          <h2>배차 정보</h2>
+        </div>
+
+        <div class="summary-row">
+          <span>출발지</span>
+          <span id="completeTaxiOrigin"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>도착지</span>
+          <span id="completeTaxiDestination"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>출발 시간</span>
+          <span id="completeTaxiTime"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>택시 종류</span>
+          <span id="completeTaxiType"></span>
+        </div>
+
+      </div>
+
+      <button class="primary" onclick="resetAll()">
+        새로 접수하기
+      </button>
 
     </div>
 
@@ -1238,7 +1290,7 @@
     const dispatch =
       document.createElement("button");
 
-    dispatch.textContent = "배차하기";
+    dispatch.textContent = "접수 내용 확인";
 
 
     dispatch.onclick = () => {
@@ -1318,6 +1370,62 @@
   );
 
 
+
+  /* =========================================================
+     입력 진행 시 다음 입력칸으로 화면 이동
+  ========================================================= */
+
+  function scrollToField(element) {
+    if (!element) return;
+
+    element.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }
+
+
+  const formFieldOrder = [
+    "formPlaceType",
+    "formPlaceArea",
+    "formPlaceName",
+    "formTaxiOrigin",
+    "formTaxiDestination",
+    "formTaxiTime",
+    "formTaxiType"
+  ];
+
+
+  formFieldOrder.forEach((id, index) => {
+    const field = document.getElementById(id);
+    const nextId = formFieldOrder[index + 1];
+
+    if (!field || !nextId) return;
+
+    const moveNext = () => {
+      const nextField = document.getElementById(nextId);
+
+      if (field.value.trim() !== "") {
+        setTimeout(() => scrollToField(nextField), 120);
+      }
+    };
+
+    if (field.tagName === "SELECT" || field.type === "time") {
+      field.addEventListener("change", moveNext);
+    } else {
+      field.addEventListener("change", moveNext);
+
+      field.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.isComposing) {
+          event.preventDefault();
+          moveNext();
+          document.getElementById(nextId)?.focus();
+        }
+      });
+    }
+  });
+
+
   /* =========================================================
      결과 / 수정
   ========================================================= */
@@ -1352,6 +1460,58 @@
 
 
     showScreen("resultScreen");
+  }
+
+
+  function completeDispatch() {
+
+    const completedTaxi = {
+      origin: state.taxi.origin,
+      destination: state.taxi.destination,
+      time: state.taxi.time,
+      type: state.taxi.type
+    };
+
+    document.getElementById("completeTaxiOrigin").textContent =
+      completedTaxi.origin;
+
+    document.getElementById("completeTaxiDestination").textContent =
+      completedTaxi.destination;
+
+    document.getElementById("completeTaxiTime").textContent =
+      completedTaxi.time;
+
+    document.getElementById("completeTaxiType").textContent =
+      completedTaxi.type;
+
+    /*
+      배차가 확정된 순간 이전 접수 정보를 초기화한다.
+      완료 화면에는 위에서 복사한 completedTaxi 값만 보여주고,
+      새 접수를 시작하면 입력칸에는 이전 값이 남지 않는다.
+    */
+    state.method = "";
+
+    state.place.type = "";
+    state.place.area = "";
+    state.place.name = "";
+
+    state.taxi.origin = "";
+    state.taxi.destination = "";
+    state.taxi.time = "";
+    state.taxi.type = "";
+
+    state.chatStep = "placeType";
+
+    fillFormValues();
+
+    document.getElementById("formConnection").innerHTML = "";
+    document.getElementById("formPlaceError").style.display = "none";
+    document.getElementById("formTaxiError").style.display = "none";
+
+    chat.innerHTML = "";
+    chatInput.value = "";
+
+    showScreen("completeScreen");
   }
 
 
