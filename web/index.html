@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Place to Taxi</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f5f7;
+      color: #191919;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(920px, calc(100% - 32px));
+      min-height: calc(100vh - 48px);
+      margin: 24px auto;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+    }
+
+    .header {
+      height: 76px;
+      padding: 0 28px;
+      border-bottom: 1px solid #eceef1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: #171719;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 17px;
+    }
+
+    .brand-sub {
+      margin-top: 3px;
+      color: #8a8a8a;
+      font-size: 12px;
+    }
+
+    .status {
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #eef9f1;
+      color: #16803c;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .screen {
+      display: none;
+      padding: 52px;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .eyebrow {
+      margin-bottom: 10px;
+      color: #777;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      letter-spacing: -1px;
+    }
+
+    .description {
+      margin: 0 0 34px;
+      color: #777;
+      line-height: 1.6;
+    }
+
+    /* 시작 화면 */
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .method-card {
+      padding: 28px;
+      border: 1px solid #e1e3e7;
+      border-radius: 20px;
+      background: #fff;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .method-card:hover {
+      transform: translateY(-2px);
+      border-color: #171719;
+    }
+
+    .method-icon {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 22px;
+      border-radius: 15px;
+      background: #f1f2f4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .method-card h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .method-card p {
+      margin: 0;
+      color: #777;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    /* 폼 */
+
+    .form-wrap {
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .progress-text {
+      margin-bottom: 8px;
+      color: #777;
+      font-size: 12px;
+    }
+
+    .progress {
+      height: 5px;
+      margin-bottom: 36px;
+      background: #eceef1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: #171719;
+      transition: width 0.2s;
+    }
+
+    .card {
+      padding: 26px;
+      margin-bottom: 18px;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+    }
+
+    .field {
+      margin-bottom: 22px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 52px;
+      padding: 0 14px;
+      border: 1px solid #d9dce1;
+      border-radius: 12px;
+      background: #fff;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: #171719;
+    }
+
+    .primary {
+      width: 100%;
+      height: 54px;
+      border: 0;
+      border-radius: 13px;
+      background: #171719;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .secondary {
+      height: 44px;
+      padding: 0 16px;
+      border: 1px solid #d9dce1;
+      border-radius: 11px;
+      background: #ffffff;
+      font-weight: 600;
+    }
+
+    .back-button {
+      margin-bottom: 24px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #777;
+    }
+
+    .error {
+      display: none;
+      margin: -5px 0 18px;
+      color: #d92d20;
+      font-size: 13px;
+    }
+
+    .connection {
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      border-radius: 14px;
+      background: #f4f5f7;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    /* 챗봇 */
+
+    #chatScreen {
+      padding: 0;
+    }
+
+    .chat-layout {
+      height: calc(100vh - 126px);
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-top {
+      padding: 18px 24px;
+      border-bottom: 1px solid #eceef1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-top button {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #777;
+    }
+
+    .chat-step {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px;
+    }
+
+    .message {
+      display: flex;
+      margin-bottom: 16px;
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .bubble {
+      max-width: 76%;
+      padding: 13px 16px;
+      border-radius: 18px;
+      line-height: 1.55;
+      font-size: 15px;
+      white-space: pre-line;
+    }
+
+    .message.bot .bubble {
+      background: #f1f2f4;
+      border-bottom-left-radius: 5px;
+    }
+
+    .message.user .bubble {
+      background: #171719;
+      color: #fff;
+      border-bottom-right-radius: 5px;
+    }
+
+    .chat-summary {
+      padding: 18px;
+      margin: 5px 0 18px;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+    }
+
+    .summary-heading {
+      margin-bottom: 10px;
+      color: #777;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 7px 0;
+      font-size: 14px;
+    }
+
+    .summary-row span:first-child {
+      color: #777;
+    }
+
+    .summary-row span:last-child {
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .quick-actions button {
+      padding: 9px 13px;
+      border: 1px solid #dfe1e5;
+      border-radius: 999px;
+      background: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .chat-input-area {
+      padding: 16px 20px 20px;
+      border-top: 1px solid #eceef1;
+    }
+
+    .chat-input-box {
+      display: flex;
+      gap: 8px;
+      padding: 7px 7px 7px 15px;
+      border: 1px solid #e1e3e7;
+      border-radius: 16px;
+      background: #f5f6f8;
+    }
+
+    #chatInput {
+      flex: 1;
+      height: 42px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    #chatSend {
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 12px;
+      background: #171719;
+      color: #ffffff;
+      font-size: 18px;
+    }
+
+    /* 결과 */
+
+    .result-wrap {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .complete {
+      width: 60px;
+      height: 60px;
+      margin-bottom: 22px;
+      border-radius: 50%;
+      background: #171719;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+
+    .result-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .result-title h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .button-row .primary {
+      flex: 1;
+    }
+
+    @media (max-width: 650px) {
+      .app {
+        width: 100%;
+        min-height: 100vh;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+      }
+
+      .screen {
+        padding: 32px 20px;
+      }
+
+      .method-grid {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 27px;
+      }
+
+      .chat-layout {
+        height: calc(100vh - 76px);
+      }
+
+      .bubble {
+        max-width: 88%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <header class="header">
+    <div class="brand">
+      <div class="logo">PT</div>
+
+      <div>
+        <div class="brand-title">Place to Taxi</div>
+        <div class="brand-sub">장소 접수부터 택시 배차까지</div>
+      </div>
+    </div>
+
+    <div class="status">● 이용 가능</div>
+  </header>
+
+
+  <!-- 시작 -->
+  <section class="screen active" id="startScreen">
+
+    <div class="eyebrow">PLACE TO TAXI</div>
+
+    <h1>어떤 방법으로 접수할까요?</h1>
+
+    <p class="description">
+      직접 정보를 입력하거나 챗봇과 대화하며 장소 접수부터 택시 배차까지 진행할 수 있습니다.
+    </p>
+
+    <div class="method-grid">
+
+      <button class="method-card" onclick="startForm()">
+        <div class="method-icon">⌨</div>
+        <h2>직접 입력</h2>
+        <p>
+          필요한 정보를 입력칸과 선택지를 이용해 직접 접수합니다.
+        </p>
+      </button>
+
+      <button class="method-card" onclick="startChat()">
+        <div class="method-icon">◌</div>
+        <h2>챗봇 접수</h2>
+        <p>
+          챗봇의 질문에 답하면서 순서대로 접수합니다.
+        </p>
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- 직접 입력 : 장소 -->
+  <section class="screen" id="formPlaceScreen">
+
+    <div class="form-wrap">
+
+      <button class="back-button" onclick="goStart()">← 접수 방법 선택</button>
+
+      <div class="progress-text">1 / 2 · 장소 접수</div>
+
+      <div class="progress">
+        <div class="progress-bar" style="width: 50%"></div>
+      </div>
+
+      <div class="eyebrow">STEP 1</div>
+
+      <h1>장소를 접수해주세요.</h1>
+
+      <p class="description">
+        방문할 장소 정보를 입력합니다.
+      </p>
+
+      <div class="card">
+
+        <div class="field">
+          <label for="formPlaceType">장소 유형</label>
+
+          <select id="formPlaceType">
+            <option value="">선택해주세요</option>
+            <option value="관광">관광</option>
+            <option value="식당">식당</option>
+            <option value="숙소">숙소</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="formPlaceArea">지역</label>
+
+          <input
+            id="formPlaceArea"
+            placeholder="예: 서울 용산구"
+          />
+        </div>
+
+        <div class="field">
+          <label for="formPlaceName">장소명</label>
+
+          <input
+            id="formPlaceName"
+            placeholder="예: 전쟁기념관"
+          />
+        </div>
+
+      </div>
+
+      <div class="error" id="formPlaceError">
+        장소 정보를 모두 입력해주세요.
+      </div>
+
+      <button class="primary" onclick="saveFormPlace()">
+        다음
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- 직접 입력 : 택시 -->
+  <section class="screen" id="formTaxiScreen">
+
+    <div class="form-wrap">
+
+      <button class="back-button" onclick="showScreen('formPlaceScreen')">
+        ← 장소 정보
+      </button>
+
+      <div class="progress-text">2 / 2 · 택시 배차</div>
+
+      <div class="progress">
+        <div class="progress-bar" style="width: 100%"></div>
+      </div>
+
+      <div class="eyebrow">STEP 2</div>
+
+      <h1>택시 정보를 입력해주세요.</h1>
+
+      <p class="description">
+        앞에서 접수한 장소가 도착지로 자동 연결됩니다.
+      </p>
+
+      <div class="connection" id="formConnection"></div>
+
+      <div class="card">
+
+        <div class="field">
+          <label for="formTaxiOrigin">출발지</label>
+          <input id="formTaxiOrigin" placeholder="예: 서울역" />
+        </div>
+
+        <div class="field">
+          <label for="formTaxiDestination">도착지</label>
+          <input id="formTaxiDestination" />
+        </div>
+
+        <div class="field">
+          <label for="formTaxiTime">출발 시간</label>
+          <input id="formTaxiTime" type="time" />
+        </div>
+
+        <div class="field">
+          <label for="formTaxiType">택시 종류</label>
+
+          <select id="formTaxiType">
+            <option value="">선택해주세요</option>
+            <option value="일반">일반</option>
+            <option value="모범">모범</option>
+            <option value="대형">대형</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="error" id="formTaxiError">
+        택시 정보를 모두 입력해주세요.
+      </div>
+
+      <button class="primary" onclick="saveFormTaxi()">
+        배차하기
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- 챗봇 -->
+  <section class="screen" id="chatScreen">
+
+    <div class="chat-layout">
+
+      <div class="chat-top">
+        <button onclick="goStart()">← 접수 방법 선택</button>
+        <div class="chat-step" id="chatStep">장소 접수 · 1 / 2</div>
+      </div>
+
+      <main class="chat" id="chat"></main>
+
+      <div class="chat-input-area">
+
+        <div class="chat-input-box">
+
+          <input
+            id="chatInput"
+            type="text"
+            placeholder="메시지를 입력해주세요."
+            autocomplete="off"
+          />
+
+          <button id="chatSend" type="button">↑</button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- 결과 -->
+  <section class="screen" id="resultScreen">
+
+    <div class="result-wrap">
+
+      <div class="complete">✓</div>
+
+      <div class="eyebrow" id="resultMethod"></div>
+
+      <h1>택시 배차가 완료되었습니다.</h1>
+
+      <p class="description">
+        접수한 장소와 택시 정보를 확인해주세요.
+      </p>
+
+
+      <div class="card">
+
+        <div class="result-title">
+          <h2>장소 정보</h2>
+
+          <button class="secondary" onclick="editResultPlace()">
+            수정
+          </button>
+        </div>
+
+        <div class="summary-row">
+          <span>유형</span>
+          <span id="resultPlaceType"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>지역</span>
+          <span id="resultPlaceArea"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>장소명</span>
+          <span id="resultPlaceName"></span>
+        </div>
+
+      </div>
+
+
+      <div class="card">
+
+        <div class="result-title">
+          <h2>택시 정보</h2>
+
+          <button class="secondary" onclick="editResultTaxi()">
+            수정
+          </button>
+        </div>
+
+        <div class="summary-row">
+          <span>출발지</span>
+          <span id="resultTaxiOrigin"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>도착지</span>
+          <span id="resultTaxiDestination"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>출발 시간</span>
+          <span id="resultTaxiTime"></span>
+        </div>
+
+        <div class="summary-row">
+          <span>택시 종류</span>
+          <span id="resultTaxiType"></span>
+        </div>
+
+      </div>
+
+
+      <div class="button-row">
+
+        <button class="secondary" onclick="goStart()">
+          접수 방법 선택
+        </button>
+
+        <button class="primary" onclick="resetAll()">
+          새로 접수하기
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+</div>
+
+
+<script>
+
+  const state = {
+    method: "",
+
+    place: {
+      type: "",
+      area: "",
+      name: ""
+    },
+
+    taxi: {
+      origin: "",
+      destination: "",
+      time: "",
+      type: ""
+    },
+
+    chatStep: "placeType"
+  };
+
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(screen => {
+      screen.classList.remove("active");
+    });
+
+    document.getElementById(id).classList.add("active");
+
+    window.scrollTo(0, 0);
+  }
+
+
+  function goStart() {
+    showScreen("startScreen");
+  }
+
+
+  /* =========================================================
+     직접 입력
+  ========================================================= */
+
+
+  function startForm() {
+    state.method = "직접 입력";
+
+    fillFormValues();
+
+    showScreen("formPlaceScreen");
+  }
+
+
+  function saveFormPlace() {
+
+    const type =
+      document.getElementById("formPlaceType").value;
+
+    const area =
+      document.getElementById("formPlaceArea").value.trim();
+
+    const name =
+      document.getElementById("formPlaceName").value.trim();
+
+
+    if (!type || !area || !name) {
+      document.getElementById("formPlaceError").style.display = "block";
+      return;
+    }
+
+
+    document.getElementById("formPlaceError").style.display = "none";
+
+
+    state.place.type = type;
+    state.place.area = area;
+    state.place.name = name;
+
+
+    /*
+      장소 정보 이월
+      접수된 장소명을 택시 도착지로 자동 연결한다.
+    */
+    state.taxi.destination = name;
+
+
+    fillFormValues();
+
+
+    document.getElementById("formConnection").innerHTML =
+      `<strong>${escapeHTML(name)}</strong>을(를) 택시 도착지로 자동 입력했습니다.
+       필요하면 직접 변경할 수 있습니다.`;
+
+
+    showScreen("formTaxiScreen");
+  }
+
+
+  function saveFormTaxi() {
+
+    const origin =
+      document.getElementById("formTaxiOrigin").value.trim();
+
+    const destination =
+      document.getElementById("formTaxiDestination").value.trim();
+
+    const time =
+      document.getElementById("formTaxiTime").value;
+
+    const type =
+      document.getElementById("formTaxiType").value;
+
+
+    if (!origin || !destination || !time || !type) {
+      document.getElementById("formTaxiError").style.display = "block";
+      return;
+    }
+
+
+    document.getElementById("formTaxiError").style.display = "none";
+
+
+    state.taxi.origin = origin;
+    state.taxi.destination = destination;
+    state.taxi.time = time;
+    state.taxi.type = type;
+
+
+    showResult();
+  }
+
+
+  function fillFormValues() {
+
+    document.getElementById("formPlaceType").value =
+      state.place.type;
+
+    document.getElementById("formPlaceArea").value =
+      state.place.area;
+
+    document.getElementById("formPlaceName").value =
+      state.place.name;
+
+
+    document.getElementById("formTaxiOrigin").value =
+      state.taxi.origin;
+
+    document.getElementById("formTaxiDestination").value =
+      state.taxi.destination;
+
+    document.getElementById("formTaxiTime").value =
+      state.taxi.time;
+
+    document.getElementById("formTaxiType").value =
+      state.taxi.type;
+  }
+
+
+  /* =========================================================
+     챗봇
+  ========================================================= */
+
+
+  const chat =
+    document.getElementById("chat");
+
+  const chatInput =
+    document.getElementById("chatInput");
+
+  const chatSend =
+    document.getElementById("chatSend");
+
+
+  function startChat() {
+
+    state.method = "챗봇 접수";
+
+    chat.innerHTML = "";
+
+    state.chatStep = "placeType";
+
+    document.getElementById("chatStep").textContent =
+      "장소 접수 · 1 / 2";
+
+    showScreen("chatScreen");
+
+
+    addBotMessage(
+      "안녕하세요. 장소 접수부터 택시 배차까지 도와드릴게요.\n\n먼저 장소 유형을 알려주세요.\n예: 관광, 식당, 숙소"
+    );
+
+    chatInput.focus();
+  }
+
+
+  function addBotMessage(text) {
+    addChatMessage(text, "bot");
+  }
+
+
+  function addUserMessage(text) {
+    addChatMessage(text, "user");
+  }
+
+
+  function addChatMessage(text, role) {
+
+    const message =
+      document.createElement("div");
+
+    message.className =
+      `message ${role}`;
+
+
+    const bubble =
+      document.createElement("div");
+
+    bubble.className = "bubble";
+    bubble.textContent = text;
+
+
+    message.appendChild(bubble);
+
+    chat.appendChild(message);
+
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+
+  function addChatSummary(title, rows) {
+
+    const card =
+      document.createElement("div");
+
+    card.className = "chat-summary";
+
+
+    const heading =
+      document.createElement("div");
+
+    heading.className = "summary-heading";
+    heading.textContent = title;
+
+    card.appendChild(heading);
+
+
+    rows.forEach(([label, value]) => {
+
+      const row =
+        document.createElement("div");
+
+      row.className = "summary-row";
+
+
+      const left =
+        document.createElement("span");
+
+      left.textContent = label;
+
+
+      const right =
+        document.createElement("span");
+
+      right.textContent = value;
+
+
+      row.appendChild(left);
+      row.appendChild(right);
+
+      card.appendChild(row);
+    });
+
+
+    chat.appendChild(card);
+
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+
+  function sendChat() {
+
+    const text =
+      chatInput.value.trim();
+
+
+    if (!text) {
+      return;
+    }
+
+
+    addUserMessage(text);
+
+    chatInput.value = "";
+
+    processChat(text);
+  }
+
+
+  function processChat(text) {
+
+    if (state.chatStep === "placeType") {
+
+      state.place.type = text;
+
+      state.chatStep = "placeArea";
+
+      addBotMessage(
+        "어느 지역의 장소를 찾으시나요?\n예: 서울 용산구"
+      );
+
+      return;
+    }
+
+
+    if (state.chatStep === "placeArea") {
+
+      state.place.area = text;
+
+      state.chatStep = "placeName";
+
+      addBotMessage(
+        "방문할 장소 이름을 알려주세요."
+      );
+
+      return;
+    }
+
+
+    if (state.chatStep === "placeName") {
+
+      state.place.name = text;
+
+      state.taxi.destination = text;
+
+
+      addBotMessage(
+        "장소 접수가 완료되었습니다."
+      );
+
+
+      addChatSummary(
+        "장소 정보",
+        [
+          ["유형", state.place.type],
+          ["지역", state.place.area],
+          ["장소명", state.place.name]
+        ]
+      );
+
+
+      addBotMessage(
+        `${state.place.name}을(를) 택시 도착지로 연결했습니다.\n택시는 어디에서 출발할까요?`
+      );
+
+
+      document.getElementById("chatStep").textContent =
+        "택시 배차 · 2 / 2";
+
+
+      state.chatStep = "taxiOrigin";
+
+      return;
+    }
+
+
+    if (state.chatStep === "taxiOrigin") {
+
+      state.taxi.origin = text;
+
+      state.chatStep = "taxiTime";
+
+      addBotMessage(
+        "몇 시에 출발할까요?\n예: 18:30"
+      );
+
+      return;
+    }
+
+
+    if (state.chatStep === "taxiTime") {
+
+      state.taxi.time = text;
+
+      state.chatStep = "taxiType";
+
+      addBotMessage(
+        "원하는 택시 종류를 알려주세요.\n예: 일반, 모범, 대형"
+      );
+
+      return;
+    }
+
+
+    if (state.chatStep === "taxiType") {
+
+      state.taxi.type = text;
+
+      state.chatStep = "confirm";
+
+
+      addBotMessage(
+        "입력한 배차 정보를 확인해주세요."
+      );
+
+
+      addChatSummary(
+        "택시 정보",
+        [
+          ["출발지", state.taxi.origin],
+          ["도착지", state.taxi.destination],
+          ["출발 시간", state.taxi.time],
+          ["택시 종류", state.taxi.type]
+        ]
+      );
+
+
+      addChatActions();
+
+      return;
+    }
+  }
+
+
+  function addChatActions() {
+
+    const wrap =
+      document.createElement("div");
+
+    wrap.className = "quick-actions";
+
+
+    const dispatch =
+      document.createElement("button");
+
+    dispatch.textContent = "배차하기";
+
+
+    dispatch.onclick = () => {
+
+      addUserMessage("배차하기");
+
+      showResult();
+    };
+
+
+    const editPlace =
+      document.createElement("button");
+
+    editPlace.textContent = "장소 수정";
+
+
+    editPlace.onclick = () => {
+
+      state.method = "챗봇 접수";
+
+      fillFormValues();
+
+      showScreen("formPlaceScreen");
+    };
+
+
+    const editTaxi =
+      document.createElement("button");
+
+    editTaxi.textContent = "택시 수정";
+
+
+    editTaxi.onclick = () => {
+
+      state.method = "챗봇 접수";
+
+      fillFormValues();
+
+      document.getElementById("formConnection").innerHTML =
+        `<strong>${escapeHTML(state.place.name)}</strong>이 현재 접수된 장소입니다.`;
+
+      showScreen("formTaxiScreen");
+    };
+
+
+    wrap.appendChild(dispatch);
+    wrap.appendChild(editPlace);
+    wrap.appendChild(editTaxi);
+
+
+    chat.appendChild(wrap);
+
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+
+  /*
+    한글 IME 입력 중 Enter를 누를 때 마지막 글자가
+    별도 메시지로 중복 전송되는 것을 방지한다.
+  */
+  chatInput.addEventListener("keydown", event => {
+
+    if (
+      event.key === "Enter" &&
+      !event.isComposing
+    ) {
+      event.preventDefault();
+
+      sendChat();
+    }
+  });
+
+
+  chatSend.addEventListener(
+    "click",
+    sendChat
+  );
+
+
+  /* =========================================================
+     결과 / 수정
+  ========================================================= */
+
+
+  function showResult() {
+
+    document.getElementById("resultMethod").textContent =
+      `${state.method}으로 접수`;
+
+    document.getElementById("resultPlaceType").textContent =
+      state.place.type;
+
+    document.getElementById("resultPlaceArea").textContent =
+      state.place.area;
+
+    document.getElementById("resultPlaceName").textContent =
+      state.place.name;
+
+
+    document.getElementById("resultTaxiOrigin").textContent =
+      state.taxi.origin;
+
+    document.getElementById("resultTaxiDestination").textContent =
+      state.taxi.destination;
+
+    document.getElementById("resultTaxiTime").textContent =
+      state.taxi.time;
+
+    document.getElementById("resultTaxiType").textContent =
+      state.taxi.type;
+
+
+    showScreen("resultScreen");
+  }
+
+
+  function editResultPlace() {
+
+    fillFormValues();
+
+    showScreen("formPlaceScreen");
+  }
+
+
+  function editResultTaxi() {
+
+    fillFormValues();
+
+    document.getElementById("formConnection").innerHTML =
+      `<strong>${escapeHTML(state.place.name)}</strong>이 현재 접수된 장소입니다.`;
+
+    showScreen("formTaxiScreen");
+  }
+
+
+  function resetAll() {
+
+    state.method = "";
+
+    state.place.type = "";
+    state.place.area = "";
+    state.place.name = "";
+
+    state.taxi.origin = "";
+    state.taxi.destination = "";
+    state.taxi.time = "";
+    state.taxi.type = "";
+
+    state.chatStep = "placeType";
+
+
+    fillFormValues();
+
+    chat.innerHTML = "";
+
+    showScreen("startScreen");
+  }
+
+
+  function escapeHTML(text) {
+
+    return String(text)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+</script>
+
+</body>
+</html>
