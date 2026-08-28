@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 .DS_Store
 python-3.11.9-macos11.pkg
+.vercel

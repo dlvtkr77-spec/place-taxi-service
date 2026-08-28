@@ -280,6 +280,107 @@
       flex-direction: column;
     }
 
+    .chat-body-grid {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
+    }
+
+    .chat-column {
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-receipt {
+      min-height: 0;
+      overflow-y: auto;
+      padding: 26px 24px;
+      border-left: 1px solid #eceef1;
+      background: #fafafa;
+    }
+
+    .receipt-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .receipt-head small {
+      color: #8a8a8a;
+      letter-spacing: 0.14em;
+    }
+
+    .receipt-head h2 {
+      margin: 5px 0 0;
+      font-size: 21px;
+    }
+
+    .turn-badge {
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #f1f2f4;
+      color: #555;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .receipt-dash {
+      margin: 19px 0 8px;
+      border-top: 2px dashed #d9dce1;
+    }
+
+    .live-receipt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-bottom: 1px solid #e8eaed;
+      font-size: 13px;
+    }
+
+    .live-receipt-row span {
+      color: #777;
+    }
+
+    .live-receipt-row strong {
+      color: #b1b1b1;
+      text-align: right;
+    }
+
+    .live-receipt-row strong.filled {
+      color: #191919;
+    }
+
+    .receipt-progress {
+      margin-top: 18px;
+      padding: 12px;
+      border-radius: 11px;
+      background: #f1f2f4;
+      color: #666;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #chatDispatch {
+      display: none;
+      width: 100%;
+      height: 48px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 12px;
+      background: #171719;
+      color: #fff;
+      font-weight: 800;
+    }
+
     .chat-top {
       padding: 18px 24px;
       border-bottom: 1px solid #eceef1;
@@ -302,7 +403,9 @@
 
     .chat {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 28px 24px;
     }
 
@@ -479,6 +582,21 @@
 
       .chat-layout {
         height: calc(100vh - 76px);
+      }
+
+      .chat-body-grid {
+        overflow-y: auto;
+        overflow-x: hidden;
+        grid-template-columns: 1fr;
+      }
+
+      .chat-column {
+        min-height: 560px;
+      }
+
+      .chat-receipt {
+        border-top: 1px solid #eceef1;
+        border-left: 0;
       }
 
       .bubble {
@@ -685,26 +803,48 @@
         <div class="chat-step" id="chatStep">장소 접수 · 1 / 2</div>
       </div>
 
-      <main class="chat" id="chat"></main>
+      <div class="chat-body-grid">
 
-      <div class="chat-input-area">
+        <div class="chat-column">
+          <main class="chat" id="chat"></main>
 
-        <div class="chat-input-box">
-
-          <input
-            id="chatInput"
-            type="text"
-            placeholder="메시지를 입력해주세요."
-            autocomplete="off"
-          />
-
-          <button id="chatSend" type="button">↑</button>
-
+          <div class="chat-input-area">
+            <div class="chat-input-box">
+              <input
+                id="chatInput"
+                type="text"
+                placeholder="메시지를 입력해주세요."
+                autocomplete="off"
+              />
+              <button id="chatSend" type="button">↑</button>
+            </div>
+          </div>
         </div>
 
-      </div>
+        <aside class="chat-receipt">
+          <div class="receipt-head">
+            <div>
+              <small>PLACE TO TAXI</small>
+              <h2>접수 영수증</h2>
+            </div>
+            <span class="turn-badge">turns = 1</span>
+          </div>
 
-    </div>
+          <div class="receipt-dash"></div>
+
+          <div class="live-receipt-row"><span>장소 유형</span><strong id="receiptPlaceType">입력 대기</strong></div>
+          <div class="live-receipt-row"><span>지역</span><strong id="receiptPlaceArea">입력 대기</strong></div>
+          <div class="live-receipt-row"><span>장소명</span><strong id="receiptPlaceName">입력 대기</strong></div>
+          <div class="live-receipt-row"><span>택시 출발지</span><strong id="receiptTaxiOrigin">입력 대기</strong></div>
+          <div class="live-receipt-row"><span>택시 도착지</span><strong id="receiptTaxiDestination">입력 대기</strong></div>
+          <div class="live-receipt-row"><span>출발 시간</span><strong id="receiptTaxiTime">입력 대기</strong></div>
+          <div class="live-receipt-row"><span>택시 종류</span><strong id="receiptTaxiType">입력 대기</strong></div>
+
+          <div class="receipt-progress" id="receiptProgress">정보 입력 중 · 0/7</div>
+          <button id="chatDispatch" type="button">배차하기</button>
+        </aside>
+
+      </div>
 
   </section>
 
@@ -1028,6 +1168,43 @@
   const chatSend =
     document.getElementById("chatSend");
 
+  const chatDispatch =
+    document.getElementById("chatDispatch");
+
+  const GEMINI_API =
+    window.location.port === "7863"
+      ? "/api/extract"
+      : "http://127.0.0.1:7863/api/extract";
+
+  const chatHistory = [];
+
+  const CHAT_STEPS = {
+    placeType: {
+      slot: "관광-종류",
+      question: "어떤 관광지를 찾으세요? 예: 쇼핑, 공원, 박물관"
+    },
+    placeArea: {
+      slot: "관광-지역",
+      question: "서울 어느 쪽으로 찾아드릴까요? 예: 서울 용산구"
+    },
+    placeName: {
+      slot: "관광-이름",
+      question: "가고 싶은 관광지 이름이 정해져 있나요?"
+    },
+    taxiOrigin: {
+      slot: "택시-출발지",
+      question: "택시는 어디에서 출발할까요?"
+    },
+    taxiTime: {
+      slot: "택시-출발 시간",
+      question: "몇 시에 출발할까요? 예: 18:30"
+    },
+    taxiType: {
+      slot: "택시-종류",
+      question: "원하는 택시 종류를 알려주세요. 예: 일반, 모범, 대형"
+    }
+  };
+
 
   function startChat() {
 
@@ -1035,7 +1212,24 @@
 
     chat.innerHTML = "";
 
+    chatHistory.length = 0;
+
     state.chatStep = "placeType";
+
+    state.place.type = "";
+    state.place.area = "";
+    state.place.name = "";
+    state.taxi.origin = "";
+    state.taxi.destination = "";
+    state.taxi.time = "";
+    state.taxi.type = "";
+
+    chatInput.value = "";
+    chatInput.disabled = false;
+    chatSend.disabled = false;
+    chatDispatch.style.display = "none";
+
+    updateChatReceipt();
 
     document.getElementById("chatStep").textContent =
       "장소 접수 · 1 / 2";
@@ -1043,9 +1237,11 @@
     showScreen("chatScreen");
 
 
-    addBotMessage(
-      "안녕하세요. 장소 접수부터 택시 배차까지 도와드릴게요.\n\n먼저 장소 유형을 알려주세요.\n예: 관광, 식당, 숙소"
-    );
+    const greeting =
+      `안녕하세요. 장소 접수부터 택시 배차까지 도와드릴게요.\n\n${CHAT_STEPS.placeType.question}`;
+
+    addBotMessage(greeting);
+    chatHistory.push({ role: "assistant", content: greeting });
 
     chatInput.focus();
   }
@@ -1135,135 +1331,109 @@
   }
 
 
-  function sendChat() {
+  async function sendChat() {
 
     const text =
       chatInput.value.trim();
 
 
-    if (!text) {
+    if (!text || chatInput.disabled) {
       return;
     }
 
-
+    const previousTurn = chatHistory.slice(-2);
     addUserMessage(text);
+    chatHistory.push({ role: "user", content: text });
 
     chatInput.value = "";
+    chatInput.disabled = true;
+    chatSend.disabled = true;
 
-    processChat(text);
+    await processChat(text, previousTurn);
+
+    if (state.chatStep !== "confirm") {
+      chatInput.disabled = false;
+      chatSend.disabled = false;
+      chatInput.focus();
+    }
   }
 
 
-  function processChat(text) {
+  async function processChat(text, previousTurn) {
 
-    if (state.chatStep === "placeType") {
+    const currentStep = state.chatStep;
+    const current = CHAT_STEPS[currentStep];
 
-      state.place.type = text;
+    try {
+      const response = await fetch(GEMINI_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slot: current.slot,
+          question: current.question,
+          message: text,
+          previous_turn: previousTurn
+        })
+      });
 
-      state.chatStep = "placeArea";
+      const data = await response.json();
 
-      addBotMessage(
-        "어느 지역의 장소를 찾으시나요?\n예: 서울 용산구"
-      );
+      if (!response.ok) {
+        throw new Error(data.detail || "Gemini 요청에 실패했습니다.");
+      }
 
-      return;
-    }
+      const value = String(data.value || "").trim();
 
+      if (!value) {
+        const retry = `답변에서 정보를 확인하지 못했어요.\n${current.question}`;
+        addBotMessage(retry);
+        chatHistory.push({ role: "assistant", content: retry });
+        return;
+      }
 
-    if (state.chatStep === "placeArea") {
+      const nextSteps = {
+        placeType: "placeArea",
+        placeArea: "placeName",
+        placeName: "taxiOrigin",
+        taxiOrigin: "taxiTime",
+        taxiTime: "taxiType"
+      };
 
-      state.place.area = text;
+      if (currentStep === "placeType") state.place.type = value;
+      if (currentStep === "placeArea") state.place.area = value;
+      if (currentStep === "placeName") {
+        state.place.name = value;
+        state.taxi.destination = value;
+        document.getElementById("chatStep").textContent =
+          "택시 배차 · 2 / 2";
+      }
+      if (currentStep === "taxiOrigin") state.taxi.origin = value;
+      if (currentStep === "taxiTime") state.taxi.time = value;
+      if (currentStep === "taxiType") state.taxi.type = value;
 
-      state.chatStep = "placeName";
+      updateChatReceipt();
 
-      addBotMessage(
-        "방문할 장소 이름을 알려주세요."
-      );
-
-      return;
-    }
-
-
-    if (state.chatStep === "placeName") {
-
-      state.place.name = text;
-
-      state.taxi.destination = text;
-
-
-      addBotMessage(
-        "장소 접수가 완료되었습니다."
-      );
-
-
-      addChatSummary(
-        "장소 정보",
-        [
-          ["유형", state.place.type],
-          ["지역", state.place.area],
-          ["장소명", state.place.name]
-        ]
-      );
-
-
-      addBotMessage(
-        `${state.place.name}을(를) 택시 도착지로 연결했습니다.\n택시는 어디에서 출발할까요?`
-      );
-
-
-      document.getElementById("chatStep").textContent =
-        "택시 배차 · 2 / 2";
-
-
-      state.chatStep = "taxiOrigin";
-
-      return;
-    }
-
-
-    if (state.chatStep === "taxiOrigin") {
-
-      state.taxi.origin = text;
-
-      state.chatStep = "taxiTime";
-
-      addBotMessage(
-        "몇 시에 출발할까요?\n예: 18:30"
-      );
-
-      return;
-    }
-
-
-    if (state.chatStep === "taxiTime") {
-
-      state.taxi.time = text;
-
-      state.chatStep = "taxiType";
-
-      addBotMessage(
-        "원하는 택시 종류를 알려주세요.\n예: 일반, 모범, 대형"
-      );
-
-      return;
-    }
-
-
-    if (state.chatStep === "taxiType") {
-
-      state.taxi.type = text;
+      if (currentStep !== "taxiType") {
+        state.chatStep = nextSteps[currentStep];
+        const reply =
+          `${current.slot}: ${value}\n\n${CHAT_STEPS[state.chatStep].question}`;
+        addBotMessage(reply);
+        chatHistory.push({ role: "assistant", content: reply });
+        return;
+      }
 
       state.chatStep = "confirm";
-
-
-      addBotMessage(
-        "입력한 배차 정보를 확인해주세요."
-      );
-
+      const finalMessage =
+        "모든 정보가 입력되었습니다. 최종 정보를 확인하고 배차하기 버튼을 눌러주세요.";
+      addBotMessage(finalMessage);
+      chatHistory.push({ role: "assistant", content: finalMessage });
 
       addChatSummary(
-        "택시 정보",
+        "최종 접수 정보",
         [
+          ["장소 유형", state.place.type],
+          ["지역", state.place.area],
+          ["장소명", state.place.name],
           ["출발지", state.taxi.origin],
           ["도착지", state.taxi.destination],
           ["출발 시간", state.taxi.time],
@@ -1271,11 +1441,47 @@
         ]
       );
 
-
-      addChatActions();
-
-      return;
+      document.getElementById("receiptProgress").textContent =
+        "배차 요청 준비 완료";
+      chatDispatch.style.display = "block";
     }
+    catch (error) {
+      const message =
+        `Gemini 연결 중 오류가 발생했습니다. app.py 실행 상태를 확인해주세요.\n${error.message}`;
+      addBotMessage(message);
+      chatHistory.push({ role: "assistant", content: message });
+    }
+  }
+
+
+  function setReceiptValue(id, value) {
+    const element = document.getElementById(id);
+    element.textContent = value || "입력 대기";
+    element.classList.toggle("filled", Boolean(value));
+  }
+
+
+  function updateChatReceipt() {
+    setReceiptValue("receiptPlaceType", state.place.type);
+    setReceiptValue("receiptPlaceArea", state.place.area);
+    setReceiptValue("receiptPlaceName", state.place.name);
+    setReceiptValue("receiptTaxiOrigin", state.taxi.origin);
+    setReceiptValue("receiptTaxiDestination", state.taxi.destination);
+    setReceiptValue("receiptTaxiTime", state.taxi.time);
+    setReceiptValue("receiptTaxiType", state.taxi.type);
+
+    const values = [
+      state.place.type,
+      state.place.area,
+      state.place.name,
+      state.taxi.origin,
+      state.taxi.destination,
+      state.taxi.time,
+      state.taxi.type
+    ];
+    const filled = values.filter(Boolean).length;
+    document.getElementById("receiptProgress").textContent =
+      `정보 입력 중 · ${filled}/7`;
   }
 
 
@@ -1368,6 +1574,12 @@
     "click",
     sendChat
   );
+
+
+  chatDispatch.addEventListener("click", () => {
+    addUserMessage("배차하기");
+    completeDispatch();
+  });
 
 
 
@@ -1553,6 +1765,12 @@
     fillFormValues();
 
     chat.innerHTML = "";
+    chatHistory.length = 0;
+    chatInput.value = "";
+    chatInput.disabled = false;
+    chatSend.disabled = false;
+    chatDispatch.style.display = "none";
+    updateChatReceipt();
 
     showScreen("startScreen");
   }

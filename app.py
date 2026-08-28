@@ -1,129 +1,104 @@
-# 이 파일은 열지 않습니다. settings.py 만 바꿉니다.
 import warnings
-# 켤 때마다 뜨는 deprecated 경고를 감춘다. 학생이 그것을 에러로 읽는다(260827 실측).
+
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", category=UserWarning, module="gradio")
+
 import sys
-# Windows 터미널은 한글을 cp949 로 그려서 안내문이 깨진다(260827 실측).
-# 이 두 줄이 있어야 학생이 메시지를 읽을 수 있다.
+
 if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-import os, json, re
-import gradio as gr
+import json
+import os
+import re
+
 import google.generativeai as genai
+import uvicorn
 from dotenv import load_dotenv
-import settings
-
-load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-model = genai.GenerativeModel("gemini-3.5-flash-lite")
-
-NAMES = [n for n, _ in settings.ASK_SLOTS]
-
-# 같은 말을 두 번 뽑지 않는다. 뽑은 결과를 기억해 둔다.
-_seen = {}
-LAST_ERROR = [""]
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 
-def extract(text):
-    key = (text, tuple(NAMES))
-    if key in _seen:
-        return dict(_seen[key])
-    got = _extract_once(text)
-    _seen[key] = dict(got)
-    return got
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = os.path.join(BASE_DIR, "web")
+
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+API_KEY = os.getenv("GEMINI_API_KEY")
+if not API_KEY:
+    raise ValueError(".env 파일에서 GEMINI_API_KEY를 찾을 수 없습니다.")
+
+MODEL_NAME = "gemini-3.5-flash-lite"
+HISTORY_TURNS = 1
+
+genai.configure(api_key=API_KEY)
+model = genai.GenerativeModel(MODEL_NAME)
 
 
-def _extract_once(text):
-    """유저가 친 말 한 개에서 칸을 뽑아낸다. 못 뽑으면 빈 문자열."""
-    prompt = (
-        "다음 문장에서 아래 항목을 찾아 JSON 으로만 답하세요.\n"
-        "찾지 못한 항목은 빈 문자열로 두세요. 설명은 쓰지 마세요.\n"
-        f"항목: {', '.join(NAMES)}\n"
-        f"문장: {text}"
-    )
+class ExtractRequest(BaseModel):
+    slot: str
+    question: str
+    message: str
+    previous_turn: list[dict] = Field(default_factory=list)
+
+
+app = FastAPI(title="Place to Taxi")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"] ,
+    allow_headers=["*"],
+)
+
+
+@app.post("/api/extract")
+def extract(request: ExtractRequest):
+    recent = request.previous_turn[-(HISTORY_TURNS * 2):]
+    history_text = "\n".join(
+        f"{item.get('role', '')}: {item.get('content', '')}" for item in recent
+    ) or "이전 대화 없음"
+
+    prompt = f"""
+너는 장소와 택시 접수 정보를 추출하는 AI다.
+현재 수집할 항목: {request.slot}
+현재 질문: {request.question}
+사용자의 현재 답변: {request.message}
+직전 대화 1턴:
+{history_text}
+
+규칙:
+1. 현재 수집할 항목의 값 하나만 추출한다.
+2. 사용자의 현재 답변을 가장 중요하게 사용한다.
+3. 설명이나 마크다운을 쓰지 않는다.
+4. 반드시 {{"value": "추출한 값"}} 형식의 JSON 하나로만 답한다.
+5. 값을 알 수 없으면 value에 빈 문자열을 넣는다.
+"""
     try:
-        raw = model.generate_content(prompt).text
-        raw = raw.replace("```json", "").replace("```", "")
-        m = re.search(r"\{.*\}", raw, re.S)
-        got = json.loads(m.group(0)) if m else {}
-    except Exception as e:
-        LAST_ERROR[0] = f"{type(e).__name__}: {str(e)[:120]}"
-        got = {}
-    return {n: str(got.get(n, "")).strip() for n in NAMES}
+        raw = model.generate_content(prompt).text or ""
+        cleaned = raw.replace("```json", "").replace("```", "").strip()
+        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
+        parsed = json.loads(match.group(0)) if match else {}
+        value = str(parsed.get("value", "")).strip()
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=str(error)[:180]) from error
+
+    return {
+        "value": value,
+        "model": MODEL_NAME,
+        "history_turns": HISTORY_TURNS,
+    }
 
 
-def _user_said(history):
-    """유저 발화만 시간순으로 뽑는다.
-    gradio 는 버전에 따라 history 를 (내 말, 봇 답) 튜플로도,
-    {"role": ..., "content": ...} 목록으로도 준다(260827 실측 - dict 를
-    튜플처럼 풀면 발화 대신 "role" 글자가 들어가 앞 턴이 전부 증발한다)."""
-    out = []
-    for h in history:
-        if isinstance(h, dict):
-            if h.get("role") == "user":
-                out.append(str(h.get("content", "")))
-        else:
-            out.append(str(h[0]))
-    return out
+@app.get("/")
+def index():
+    return FileResponse(os.path.join(WEB_DIR, "index.html"))
 
 
-def merge(history):
-    """건네받은 범위 안에서만 칸을 모은다. 범위 밖은 없는 것과 같다."""
-    box = {n: "" for n in NAMES}
-    said = _user_said(history)
-    recent = said[-settings.HISTORY_TURNS:] if settings.HISTORY_TURNS > 0 else []
-    for u in recent:
-        for k, v in extract(u).items():
-            if v:
-                box[k] = v
-    return box
+app.mount("/web", StaticFiles(directory=WEB_DIR), name="web")
 
 
-def all_seen(history):
-    """건네는 범위와 무관하게, 유저가 지금까지 말한 것 전부."""
-    seen = {n: "" for n in NAMES}
-    for u in _user_said(history):
-        for k, v in extract(u).items():
-            if v:
-                seen[k] = v
-    return seen
-
-
-def chat(message, history):
-    box = merge(history)
-    ever = all_seen(history)
-    for k, v in extract(message).items():
-        if v:
-            box[k] = v
-            ever[k] = v
-
-    missing = [n for n in NAMES if not box[n]]
-    filled = len(NAMES) - len(missing)
-    head = (
-        f"채운 칸: {filled}/{len(NAMES)}  "
-        f"(ASK_STYLE={settings.ASK_STYLE}, HISTORY_TURNS={settings.HISTORY_TURNS})\n"
-        + " | ".join(
-            f"{n}: {box[n]}" if box[n]
-            else (f"{n}: - (범위 밖으로 밀림)" if ever[n] else f"{n}: -")
-            for n in NAMES)
-        + "\n" + "-" * 46 + "\n"
-    )
-
-    if missing:
-        ask = dict(settings.ASK_SLOTS)
-        if settings.ASK_STYLE == "all_at_once":
-            body = "배차하려면 아래를 한 번에 알려 주세요.\n" + "\n".join(
-                f"- {n}: {ask[n]}" for n in missing)
-        else:
-            body = ask[missing[0]]
-        return head + body
-
-    auto = "\n".join(f"- {k}: {v}" for k, v in settings.AUTO_SLOTS.items())
-    return head + "배차했습니다.\n" + "\n".join(
-        f"- {n}: {box[n]}" for n in NAMES) + "\n" + auto
-
-
-demo = gr.ChatInterface(chat)
-demo.launch()
+if __name__ == "__main__":
+    uvicorn.run(app, host="127.0.0.1", port=7863)
